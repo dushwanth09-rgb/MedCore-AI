@@ -1,0 +1,3383 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedCore AI — Hospital Intelligence Platform</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060a0f;
+      --bg2: #0c1219;
+      --bg3: #111a24;
+      --surface: #16202d;
+      --surface2: #1c2a3a;
+      --border: rgba(100, 180, 255, 0.1);
+      --border2: rgba(100, 180, 255, 0.2);
+      --text: #e8f4ff;
+      --muted: #6b8fa8;
+      --accent: #00c8ff;
+      --accent2: #0090cc;
+      --critical: #ff4060;
+      --warn: #ffaa00;
+      --ok: #00e897;
+      --purple: #a78bfa;
+      --teal: #2dd4bf;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: linear-gradient(rgba(0, 200, 255, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 200, 255, 0.015) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── AUTH GATEWAY ── */
+    #auth-gateway {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: radial-gradient(circle at center, var(--bg2) 0%, var(--bg) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #auth-gateway::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(0, 200, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 200, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(17, 26, 36, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 40px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 200, 255, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 4px;
+      border-radius: 8px;
+      gap: 4px;
+      margin-bottom: 30px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 6px;
+      color: var(--muted);
+      transition: 0.2s;
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .auth-input-group {
+      margin-bottom: 20px;
+    }
+
+    .auth-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .auth-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .auth-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(0, 200, 255, 0.1);
+    }
+
+    .auth-btn {
+      width: 100%;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 6px;
+      padding: 14px;
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 10px;
+      transition: 0.2s;
+    }
+
+    .auth-btn:hover {
+      background: #fff;
+      transform: translateY(-2px);
+    }
+
+    /* ── BIOMETRIC SCANNER ── */
+    #bio-scanner-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(6, 10, 15, 0.95);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .bio-radar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      position: relative;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0, 200, 255, 0.2);
+    }
+
+    .bio-radar::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 200%; height: 200%;
+      background: conic-gradient(from 0deg, transparent 0deg, var(--accent) 90deg, transparent 270deg);
+      transform: translate(-50%, -50%);
+      animation: rotate-radar 2s linear infinite;
+      opacity: 0.4;
+    }
+
+    @keyframes rotate-radar {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .bio-grid {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(0, 200, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 200, 255, 0.1) 1px, transparent 1px);
+      background-size: 10px 10px;
+    }
+
+    .bio-feedback {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      animation: blink 1s infinite;
+    }
+
+    /* ── ID GENERATOR MODAL ── */
+    #id-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .id-card-preview {
+      background: linear-gradient(135deg, var(--bg3) 0%, var(--bg2) 100%);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+    }
+
+    .id-card-logo {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .digital-id-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: 56px;
+      background: rgba(6, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 24px;
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span {
+      color: var(--text);
+    }
+
+    .topbar-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid var(--border2);
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      position: relative;
+    }
+
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1px solid var(--ok);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 0.6;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: 0;
+        transform: scale(1.8)
+      }
+    }
+
+    .live-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ok);
+    }
+
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .alert-badge {
+      background: var(--critical);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 3px;
+      animation: flash 1.5s infinite;
+      cursor: pointer;
+    }
+
+    @keyframes flash {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.6
+      }
+    }
+
+    /* Crisis Mode Overlay */
+    body.crisis-mode {
+      --accent: #ff4060;
+      --accent2: #cc0033;
+      --ok: #ffaa00;
+      --border: rgba(255, 64, 96, 0.2);
+    }
+
+    body.crisis-mode::after {
+      content: 'CRISIS MODE ACTIVE';
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--critical);
+      color: #fff;
+      padding: 10px 20px;
+      font-family: var(--font-head);
+      font-weight: 800;
+      border-radius: 4px;
+      z-index: 1000;
+      box-shadow: 0 0 20px rgba(255, 64, 96, 0.4);
+      animation: flash 1s infinite;
+      pointer-events: none;
+    }
+
+    body.crisis-mode .topbar {
+      border-bottom: 2px solid var(--critical);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed;
+      top: 56px;
+      left: 0;
+      bottom: 0;
+      width: 200px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      padding: 16px 0;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: all 0.15s;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .nav-item:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      border-left-color: var(--accent);
+      background: var(--surface);
+      color: var(--accent);
+    }
+
+    .nav-icon {
+      font-size: 14px;
+      width: 16px;
+      text-align: center;
+    }
+
+    .nav-section {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--muted);
+      padding: 16px 20px 4px;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      margin-left: 200px;
+      margin-top: 56px;
+      padding: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── PANELS ── */
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    /* ── STAT ROW ── */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .stat-card.critical::before {
+      background: var(--critical);
+    }
+
+    .stat-card.warn::before {
+      background: var(--warn);
+    }
+
+    .stat-card.ok::before {
+      background: var(--ok);
+    }
+
+    .stat-card.purple::before {
+      background: var(--purple);
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--font-head);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .stat-delta {
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .delta-up {
+      color: var(--critical);
+    }
+
+    .delta-down {
+      color: var(--ok);
+    }
+
+    /* ── GRID LAYOUT ── */
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    .badge-live {
+      background: rgba(0, 232, 151, 0.1);
+      color: var(--ok);
+      border: 1px solid rgba(0, 232, 151, 0.2);
+    }
+
+    .badge-ai {
+      background: rgba(167, 139, 250, 0.1);
+      color: var(--purple);
+      border: 1px solid rgba(167, 139, 250, 0.2);
+    }
+
+    .badge-warn {
+      background: rgba(255, 170, 0, 0.1);
+      color: var(--warn);
+      border: 1px solid rgba(255, 170, 0, 0.2);
+    }
+
+    .badge-alert {
+      background: rgba(255, 64, 96, 0.1);
+      color: var(--critical);
+      border: 1px solid rgba(255, 64, 96, 0.2);
+    }
+
+    /* ── BED GRID ── */
+    .bed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+      gap: 5px;
+    }
+
+    .bed-cell {
+      width: 36px;
+      height: 26px;
+      border-radius: 4px;
+      border: 1px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .bed-cell.available {
+      background: rgba(0, 232, 151, 0.08);
+      border-color: rgba(0, 232, 151, 0.3);
+      color: var(--ok);
+    }
+
+    .bed-cell.occupied {
+      background: rgba(0, 200, 255, 0.08);
+      border-color: rgba(0, 200, 255, 0.3);
+      color: var(--accent);
+    }
+
+    .bed-cell.critical {
+      background: rgba(255, 64, 96, 0.12);
+      border-color: rgba(255, 64, 96, 0.4);
+      color: var(--critical);
+    }
+
+    .bed-cell.maintenance {
+      background: rgba(107, 143, 168, 0.08);
+      border-color: rgba(107, 143, 168, 0.2);
+      color: var(--muted);
+    }
+
+    .bed-cell:hover {
+      transform: scale(1.15);
+      z-index: 5;
+    }
+
+    .bed-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    /* ── WARD SECTION ── */
+    .ward-section {
+      margin-bottom: 16px;
+    }
+
+    .ward-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ward-bar {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .ward-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s ease;
+    }
+
+    /* ── QUEUE TABLE ── */
+    .queue-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .queue-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .queue-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(100, 180, 255, 0.05);
+      font-size: 12px;
+      vertical-align: middle;
+    }
+
+    .queue-table tr:hover td {
+      background: rgba(0, 200, 255, 0.03);
+    }
+
+    .sev-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .sev-critical {
+      background: rgba(255, 64, 96, 0.15);
+      color: var(--critical);
+    }
+
+    .sev-moderate {
+      background: rgba(255, 170, 0, 0.12);
+      color: var(--warn);
+    }
+
+    .sev-mild {
+      background: rgba(0, 232, 151, 0.1);
+      color: var(--ok);
+    }
+
+    .score-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--surface2);
+      margin-top: 3px;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    /* ── FORECAST CHART ── */
+    .chart-wrap {
+      position: relative;
+      height: 160px;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* ── EXTERNAL FEEDS ── */
+    .feed-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feed-item:last-child {
+      border-bottom: none;
+    }
+
+    .feed-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .feed-name {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .feed-value {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .feed-status {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    /* ── AI DECISIONS ── */
+    .decision-item {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .decision-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      border-radius: 3px 0 0 3px;
+    }
+
+    .decision-item.alloc::before {
+      background: var(--accent);
+    }
+
+    .decision-item.transfer::before {
+      background: var(--purple);
+    }
+
+    .decision-item.alert::before {
+      background: var(--critical);
+    }
+
+    .decision-item.convert::before {
+      background: var(--warn);
+    }
+
+    .decision-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .decision-type {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+
+    .dt-alloc {
+      background: rgba(0, 200, 255, 0.1);
+      color: var(--accent);
+    }
+
+    .dt-transfer {
+      background: rgba(167, 139, 250, 0.1);
+      color: var(--purple);
+    }
+
+    .dt-alert {
+      background: rgba(255, 64, 96, 0.1);
+      color: var(--critical);
+    }
+
+    .dt-convert {
+      background: rgba(255, 170, 0, 0.1);
+      color: var(--warn);
+    }
+
+    .decision-text {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .decision-reason {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .confidence {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .conf-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .conf-bar {
+      flex: 1;
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .conf-pct {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+    }
+
+    /* ── RL AGENT ── */
+    .rl-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .rl-stat {
+      background: var(--surface2);
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .rl-stat-val {
+      font-family: var(--font-head);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .rl-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .reward-log {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .reward-pos {
+      color: var(--ok);
+    }
+
+    .reward-neg {
+      color: var(--critical);
+    }
+
+    /* ── ALERTS ── */
+    .alert-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .alert-item.alert-critical {
+      background: rgba(255, 64, 96, 0.08);
+      border: 1px solid rgba(255, 64, 96, 0.2);
+    }
+
+    .alert-item.alert-warn {
+      background: rgba(255, 170, 0, 0.06);
+      border: 1px solid rgba(255, 170, 0, 0.2);
+    }
+
+    .alert-item.alert-info {
+      background: rgba(0, 200, 255, 0.05);
+      border: 1px solid rgba(0, 200, 255, 0.15);
+    }
+
+    .alert-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .alert-title {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .alert-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .alert-time {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    /* ── DIGITAL TWIN ── */
+    .twin-canvas {
+      background: var(--bg3);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .twin-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .twin-room {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 6px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      transition: all 0.3s;
+    }
+
+    .twin-room.sim-active {
+      border-color: var(--accent);
+      background: rgba(0, 200, 255, 0.05);
+    }
+
+    .twin-room.sim-critical {
+      border-color: var(--critical);
+      background: rgba(255, 64, 96, 0.08);
+      animation: flash 1s infinite;
+    }
+
+    /* ─── SVG FLOOR PLAN ─── */
+    .floor-plan-svg {
+      width: 100%;
+      height: 280px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      background: rgba(6, 10, 15, 0.4);
+      border-radius: 8px;
+    }
+
+    .fp-wall {
+      stroke: var(--border);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .fp-room {
+      stroke: var(--border);
+      stroke-width: 1;
+      fill: rgba(255, 255, 255, 0.02);
+      transition: all 0.3s;
+      cursor: crosshair;
+    }
+
+    .fp-room-label {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      fill: var(--muted);
+      pointer-events: none;
+    }
+
+    .fp-status-dot {
+      r: 3;
+      stroke: none;
+    }
+
+    .fp-active .fp-room {
+      stroke: var(--accent);
+      fill: rgba(0, 200, 255, 0.05);
+    }
+
+    .fp-critical .fp-room {
+      stroke: var(--critical);
+      fill: rgba(255, 64, 96, 0.1);
+    }
+
+    .fp-pulse {
+      animation: fp-pulse-anim 2s infinite;
+    }
+
+    @keyframes fp-pulse-anim {
+      0% { opacity: 1; r: 2; }
+      100% { opacity: 0; r: 10; }
+    }
+
+    .scanning-line {
+      stroke: var(--accent);
+      stroke-width: 0.5;
+      opacity: 0.2;
+      animation: scan 4s linear infinite;
+    }
+
+    @keyframes scan {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(280px); }
+    }
+
+    /* ─── NETWORK MAP ─── */
+    .network-container {
+      width: 100%;
+      height: 300px;
+      background: rgba(6, 10, 15, 0.4);
+      border-radius: 8px;
+      position: relative;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .flow-line {
+      stroke: var(--accent);
+      stroke-width: 1;
+      stroke-dasharray: 4;
+      opacity: 0.3;
+      fill: none;
+      animation: flowAnim 4s linear infinite;
+    }
+
+    .node-hospital {
+      fill: var(--bg3);
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      cursor: help;
+      transition: all 0.3s;
+    }
+
+    .node-hospital:hover {
+      r: 8;
+      stroke-width: 3;
+      filter: drop-shadow(0 0 8px var(--accent));
+    }
+
+    .node-hospital.critical {
+      stroke: var(--critical);
+      animation: node-warn 1.5s infinite;
+    }
+
+    @keyframes node-warn {
+      0% { filter: drop-shadow(0 0 2px var(--critical)); }
+      50% { filter: drop-shadow(0 0 10px var(--critical)); }
+      100% { filter: drop-shadow(0 0 2px var(--critical)); }
+    }
+
+    .node-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      fill: var(--muted);
+      pointer-events: none;
+    }
+
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sim-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .sim-btn:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sim-btn.running {
+      background: rgba(0, 232, 151, 0.1);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.15s;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* ── TOOLTIPS ── */
+    .tooltip {
+      position: absolute;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      pointer-events: none;
+      z-index: 200;
+      display: none;
+      min-width: 140px;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg2);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--surface2);
+      border-radius: 2px;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .card {
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .animate-in {
+      animation: fadeIn 0.4s ease both;
+    }
+
+    /* ── BED INSPECTOR ── */
+    #bed-inspector-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .bed-inspector-card {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 400px;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .bed-inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .bed-id-badge {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .bed-data-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bed-data-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .bed-data-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .discharge-btn {
+      background: rgba(255, 64, 96, 0.1) !important;
+      border: 1px solid rgba(255, 64, 96, 0.3) !important;
+      color: var(--critical) !important;
+      margin-top: 24px;
+    }
+
+    .discharge-btn:hover {
+      background: var(--critical) !important;
+      color: #fff !important;
+    }
+
+    .transfer-btn {
+      background: rgba(0, 200, 255, 0.1) !important;
+      border: 1px solid rgba(0, 200, 255, 0.3) !important;
+      color: var(--accent) !important;
+      margin-top: 12px;
+    }
+
+    .transfer-btn:hover {
+      background: var(--accent) !important;
+      color: #fff !important;
+    }
+
+    .transfer-target {
+      animation: pulse-transfer 1.5s infinite;
+      cursor: copy !important;
+      box-shadow: 0 0 15px var(--accent);
+      border: 1px solid var(--accent) !important;
+    }
+
+    @keyframes pulse-transfer {
+      0% { opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+
+    @keyframes flowAnim {
+      from {
+        stroke-dashoffset: 100
+      }
+
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    /* ── BLOCKCHAIN ── */
+    .blockchain-log {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .bc-item {
+      display: flex;
+      gap: 12px;
+      padding: 8px 12px;
+      border-left: 2px solid var(--ok);
+      background: rgba(0, 232, 151, 0.03);
+      margin-bottom: 4px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .bc-hash {
+      color: var(--muted);
+      font-size: 9px;
+      opacity: 0.6;
+    }
+
+    /* ── VOICE INTERACTION ── */
+    .voice-feedback {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 200, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--accent);
+      padding: 10px 24px;
+      border-radius: 30px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 1000;
+      animation: slideUp 0.3s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        bottom: -50px;
+        opacity: 0
+      }
+
+      to {
+        bottom: 30px;
+        opacity: 1
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- AUTH GATEWAY -->
+  <div id="auth-gateway">
+    <div class="auth-card">
+      <!-- BIOMETRIC OVERLAY -->
+      <div id="bio-scanner-overlay">
+        <div class="bio-radar">
+          <div class="bio-grid"></div>
+        </div>
+        <div class="bio-feedback" id="bio-status">Scanning Biometrics...</div>
+        <div style="font-family:var(--font-mono); font-size:9px; color:var(--muted); margin-top:12px;">CALIBRATING CLINICAL SENSORS</div>
+      </div>
+
+      <div style="text-align:center; margin-bottom:32px;">
+        <div class="logo" style="font-size:24px;">MedCore<span>AI</span></div>
+        <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted); margin-top:8px; text-transform:uppercase;">Hospital Intelligence Gateway</div>
+      </div>
+
+      <div class="auth-tabs">
+        <div id="tab-staff" class="auth-tab active" onclick="setAuthTab('staff')">Staff Access</div>
+        <div id="tab-patient" class="auth-tab" onclick="setAuthTab('patient')">Patient Portal</div>
+      </div>
+
+      <div id="form-staff">
+        <div class="auth-input-group">
+          <label class="auth-label">Staff Identification ID</label>
+          <input type="text" id="staff-id" class="auth-input" placeholder="e.g. ADMIN-001">
+        </div>
+        <div class="auth-input-group">
+          <label class="auth-label">Security Password</label>
+          <input type="password" id="staff-pass" class="auth-input" placeholder="••••••••">
+        </div>
+      </div>
+
+      <div id="form-patient" style="display:none;">
+        <div class="auth-input-group">
+          <label class="auth-label">Patient Admit Card Number</label>
+          <input type="text" id="admit-card" class="auth-input" placeholder="e.g. ADM-2026-001">
+        </div>
+        <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted); text-align:center; margin-bottom:20px;">
+          Accessing your real-time recovery metrics & data. 
+          <span style="color:var(--accent); cursor:pointer; text-decoration:underline;" onclick="openGenerator()">No card? Generate one.</span>
+        </div>
+      </div>
+
+      <button class="auth-btn" id="main-auth-btn" onclick="runBiometricScan()">Initialize Secure Session</button>
+      
+      <div style="text-align:center; margin-top:24px; font-family:var(--font-mono); font-size:9px; color:rgba(255,64,96,0.6); letter-spacing:1px; cursor:pointer;" onclick="alert('Crisis protocols require manual physical token override.')">
+        ⚠ EMERGENCY BYPASS
+      </div>
+    </div>
+  </div>
+
+  <!-- ID GENERATOR MODAL -->
+  <div id="id-modal">
+    <div class="id-card-preview" id="card-inner">
+       <!-- Card details will be injected here -->
+       <div id="generator-form">
+          <h2 style="font-family:var(--font-head); margin-bottom:20px;">Digital Admit Generator</h2>
+          <div class="auth-input-group">
+            <label class="auth-label">Full Name</label>
+            <input type="text" id="gen-name" class="auth-input" placeholder="John Doe">
+          </div>
+          <div class="auth-input-group">
+            <label class="auth-label">Primary Symptom / Reason for Visit</label>
+            <input type="text" id="gen-symptom" class="auth-input" placeholder="Chest Pain">
+          </div>
+          <button class="auth-btn" onclick="generateAdmitCard()">Generate Digital ID</button>
+          <div style="text-align:center; margin-top:16px; color:var(--muted); font-size:11px; cursor:pointer;" onclick="closeGenerator()">Cancel</div>
+       </div>
+       <div id="generator-result" style="display:none; text-align:center;">
+          <div class="id-card-logo">
+             <div class="logo">MedCore<span>AI</span></div>
+             <div style="font-family:var(--font-mono); font-size:10px; color:var(--ok);">OFFICIAL ADMIT CARD</div>
+          </div>
+          <div id="res-id" class="digital-id-val">ADM-2026-XXXX</div>
+          <div id="res-name" style="font-family:var(--font-head); font-size:24px; margin: 20px 0;">Patient Name</div>
+          <div style="display:flex; justify-content:center; margin: 20px 0;">
+             <div style="width:100px; height:100px; background:#fff; padding:10px; border-radius:8px;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=MEDCORE-AI-ID" style="width:100%;">
+             </div>
+          </div>
+          <p style="color:var(--muted); font-size:11px;">Present this QR code at any AI Kiosk for immediate intake.</p>
+          <button class="auth-btn" style="margin-top:24px;" onclick="useGeneratedCard()">Login with this Card</button>
+       </div>
+    </div>
+  </div>
+
+    <div class="sidebar">
+      <div class="nav-section">OPERATIONS</div>
+      <div class="nav-item active" onclick="showPanel('dashboard')"><span class="nav-icon">⬡</span> Dashboard</div>
+      <div class="nav-item" onclick="showPanel('beds')"><span class="nav-icon">▦</span> Bed Map</div>
+      <div class="nav-item" onclick="showPanel('triage')"><span class="nav-icon">◈</span> Triage Queue</div>
+      <div class="nav-section">INTELLIGENCE</div>
+      <div class="nav-item" onclick="showPanel('forecast')"><span class="nav-icon">◎</span> Forecasting</div>
+      <div class="nav-item" onclick="showPanel('external')"><span class="nav-icon">◉</span> External Feeds</div>
+      <div class="nav-item" onclick="showPanel('network')"><span class="nav-icon">⌬</span> Network Map</div>
+      <div class="nav-item" onclick="showPanel('decisions')"><span class="nav-icon">◬</span> AI Decisions</div>
+      <div class="nav-section">GOVERNANCE & CARE</div>
+      <div class="nav-item" onclick="showPanel('blockchain')"><span class="nav-icon">⛓</span> Blockchain Audit</div>
+      <div class="nav-item" onclick="showPanel('family')"><span class="nav-icon">✉</span> Family Comms</div>
+      <div class="nav-section">ADVANCED</div>
+      <div class="nav-item" onclick="showPanel('rl')"><span class="nav-icon">◆</span> RL Agent</div>
+      <div class="nav-item" onclick="showPanel('twin')"><span class="nav-icon">⬡</span> Digital Twin</div>
+      <div class="nav-item" onclick="showPanel('discharge')"><span class="nav-icon">📤</span> Discharge Planning</div>
+      <div class="nav-item" onclick="showPanel('alerts')"><span class="nav-icon">△</span> Alerts Center</div>
+      <div class="nav-section" style="margin-top:20px;">SYSTEM & ACCOUNT</div>
+      <div class="nav-item" onclick="showPanel('settings')"><span class="nav-icon">⚙</span> Settings & Profile</div>
+      <div class="nav-item" style="color: var(--critical)" onclick="logoutSystem()"><span class="nav-icon">🚪</span> Secure Logout</div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <div class="main">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="panel active" id="panel-dashboard">
+      <div style="margin-bottom:16px; display:flex; align-items:baseline; gap:12px;">
+        <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;">Operations Overview</h1>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Last sync: <span id="last-sync">2s
+            ago</span></span>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card ok">
+          <div class="stat-label">TOTAL BEDS</div>
+          <div class="stat-value" style="color:var(--ok)" id="stat-total">320</div>
+          <div class="stat-sub">Hospital capacity</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-label">OCCUPIED</div>
+          <div class="stat-value" style="color:var(--critical)" id="stat-occ">278</div>
+          <div class="stat-sub"><span class="delta-up" id="stat-occ-pct">86.9%</span> utilization</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">ICU CRITICAL</div>
+          <div class="stat-value" style="color:var(--warn)" id="stat-icu">42</div>
+          <div class="stat-sub"><span class="delta-up">91%</span> ICU capacity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">QUEUE (WAITING)</div>
+          <div class="stat-value" style="color:var(--purple)" id="stat-queue">17</div>
+          <div class="stat-sub">Avg wait: <span class="delta-up" id="stat-wait">23 min</span></div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">AI DECISIONS / HR</div>
+          <div class="stat-value" style="color:var(--purple)" id="stat-ai">144</div>
+          <div class="stat-sub"><span class="delta-down">97.2%</span> accuracy</div>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Ward Utilization</div>
+            <div class="card-badge badge-live">LIVE</div>
+          </div>
+          <div id="ward-sections"></div>
+          <div class="bed-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--ok)"></div>Available
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--accent)"></div>Occupied
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--critical)"></div>Critical
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--muted)"></div>Maintenance
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Inflow Forecast (24h)</div>
+            <div class="card-badge badge-ai">ML MODEL</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-forecast"></canvas></div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:8px;">Peak predicted:
+            <span style="color:var(--warn)">18:00–21:00 (+34 patients)</span></div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Recent AI Decisions</div>
+            <div class="card-badge badge-ai">XAI LAYER</div>
+          </div>
+          <div id="dash-decisions"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Active Alerts</div>
+            <div class="card-badge badge-alert">3 ACTIVE</div>
+          </div>
+          <div id="dash-alerts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ BED MAP ═══ -->
+    <div class="panel" id="panel-beds">
+      <div style="margin-bottom:16px; display:flex; align-items:baseline; gap:12px;">
+        <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;">Live Bed Map</h1>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Click any bed for patient
+          details</span>
+      </div>
+      <div id="bed-map-content"></div>
+    </div>
+
+    <!-- ═══ SETTINGS & PROFILE ═══ -->
+    <div class="panel" id="panel-settings">
+      <div style="margin-bottom:24px; display:flex; align-items:baseline; justify-content:space-between;">
+        <h1 style="font-family:var(--font-head);font-size:24px;font-weight:700;">Account & System Settings</h1>
+      </div>
+
+      <div class="grid2">
+        <div class="card" style="padding:24px;">
+          <div style="display:flex; gap:16px; align-items:center; margin-bottom:20px;">
+            <div style="width:60px; height:60px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:24px; border:2px solid var(--accent);">
+              👨‍⚕️
+            </div>
+            <div>
+              <div style="font-family:var(--font-head); font-size:20px; font-weight:700;">Dr. ADMIN-001</div>
+              <div style="font-family:var(--font-mono); font-size:12px; color:var(--muted);">Chief Medical Officer</div>
+            </div>
+          </div>
+          <div class="bed-data-row">
+            <span class="bed-data-label">Email</span>
+            <span class="bed-data-value">admin@medcore.ai</span>
+          </div>
+          <div class="bed-data-row">
+            <span class="bed-data-label">Security Clearance</span>
+            <span class="bed-data-value" style="color:var(--ok);">Level 5 (MAX)</span>
+          </div>
+          <button class="auth-btn" style="margin-top:16px;">Edit Profile</button>
+        </div>
+
+        <div class="card" style="padding:24px;">
+          <div class="card-title" style="margin-bottom:16px;">Preferences</div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">Dark Mode</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Toggle application theme</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--accent); border-radius:10px; position:relative;">
+              <div style="width:16px; height:16px; background:#fff; border-radius:50%; position:absolute; top:2px; right:2px;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">Desktop Notifications</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Receive critical patient alerts</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--accent); border-radius:10px; position:relative;">
+              <div style="width:16px; height:16px; background:#fff; border-radius:50%; position:absolute; top:2px; right:2px;"></div>
+            </div>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">AI Auto-Allocation</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Allow AI to assign beds without approval</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--surface2); border-radius:10px; position:relative; border:1px solid var(--border);">
+              <div style="width:16px; height:16px; background:var(--muted); border-radius:50%; position:absolute; top:1px; left:2px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card" style="margin-top:16px; padding:24px;">
+        <div class="card-title" style="margin-bottom:16px;">Account Center</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:13px; color:var(--muted); line-height:1.6;">
+            Manage your hospital network credentials, biometric access protocols, and linked devices.<br>
+            For emergency manual override, contact the IT Command Center.
+          </div>
+          <button class="auth-btn" style="width:auto; padding:8px 24px;">Manage Account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TRIAGE ═══ -->
+    <div class="panel" id="panel-triage">
+      <div style="margin-bottom:16px; display:flex; align-items:baseline; justify-content:space-between;">
+        <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;">Patient Triage Queue</h1>
+        <div class="card-badge badge-ai" style="padding:4px 12px;">AI Severity Scoring Active</div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <table class="queue-table">
+          <thead>
+            <tr>
+              <th>PATIENT ID</th>
+              <th>ARRIVAL</th>
+              <th>CONDITION</th>
+              <th>SEVERITY SCORE</th>
+              <th>PRIORITY</th>
+              <th>STATUS</th>
+              <th>ASSIGNED BED</th>
+            </tr>
+          </thead>
+          <tbody id="triage-body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">AI Scoring Model</div>
+          <div class="card-badge badge-ai">EXPLAINABLE AI</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.8;font-family:var(--font-mono);">
+          Score = 0.35 × <span style="color:var(--accent)">Vitals</span> + 0.25 × <span
+            style="color:var(--warn)">Urgency</span> + 0.20 × <span style="color:var(--critical)">History</span> + 0.12
+          × <span style="color:var(--ok)">ArrivalTime</span> + 0.08 × <span
+            style="color:var(--purple)">ResourceLoad</span>
+        </div>
+        <div style="margin-top:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--muted);">Vitals<br><span
+              style="font-size:16px;color:var(--accent);font-weight:600;">35%</span></div>
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+            Urgency<br><span style="font-size:16px;color:var(--warn);font-weight:600;">25%</span></div>
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+            History<br><span style="font-size:16px;color:var(--critical);font-weight:600;">20%</span></div>
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+            Arrival<br><span style="font-size:16px;color:var(--ok);font-weight:600;">12%</span></div>
+          <div style="text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--muted);">Load<br><span
+              style="font-size:16px;color:var(--purple);font-weight:600;">8%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ FORECAST ═══ -->
+    <div class="panel" id="panel-forecast">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Predictive Analytics
+      </h1>
+      <div class="grid2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Patient Inflow Forecast (48h)</div>
+            <div class="card-badge badge-ai">LSTM MODEL</div>
+          </div>
+          <div class="chart-wrap" style="height:200px;"><canvas id="chart-48h"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Bed Demand vs Capacity</div>
+            <div class="card-badge badge-warn">NEAR THRESHOLD</div>
+          </div>
+          <div class="chart-wrap" style="height:200px;"><canvas id="chart-demand"></canvas></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Seasonal Risk Factors</div>
+            <div class="card-badge badge-live">EXTERNAL DATA</div>
+          </div>
+          <div id="risk-factors"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Crisis Probability</div>
+            <div class="card-badge badge-ai">ENSEMBLE MODEL</div>
+          </div>
+          <div id="crisis-prob"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ EXTERNAL ═══ -->
+    <div class="panel" id="panel-external">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">External Data
+        Integration</h1>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Connected Data Sources</div>
+            <div class="card-badge badge-live">5 LIVE FEEDS</div>
+          </div>
+          <div id="external-feeds"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Regional Hospital Network</div>
+            <div class="card-badge badge-live">LOAD BALANCING</div>
+          </div>
+          <div id="hospital-network"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <div class="card-title">Incoming Ambulance Alerts</div>
+          <div class="card-badge badge-alert">2 EN ROUTE</div>
+        </div>
+        <div id="ambulance-alerts"></div>
+      </div>
+    </div>
+
+    <!-- ═══ AI DECISIONS ═══ -->
+    <div class="panel" id="panel-decisions">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">AI Decision Log —
+        Explainable AI</h1>
+      <div id="decisions-list"></div>
+    </div>
+
+    <!-- ═══ RL AGENT ═══ -->
+    <div class="panel" id="panel-rl">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Reinforcement Learning
+        Agent</h1>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Agent Performance</div>
+            <div class="card-badge badge-ai">TRAINING LIVE</div>
+          </div>
+          <div class="rl-stats">
+            <div class="rl-stat">
+              <div class="rl-stat-val" style="color:var(--ok)" id="rl-reward">+847</div>
+              <div class="rl-stat-label">Total Reward</div>
+            </div>
+            <div class="rl-stat">
+              <div class="rl-stat-val" style="color:var(--accent)" id="rl-eps">12,441</div>
+              <div class="rl-stat-label">Episodes</div>
+            </div>
+            <div class="rl-stat">
+              <div class="rl-stat-val" style="color:var(--purple)" id="rl-acc">97.2%</div>
+              <div class="rl-stat-label">Accuracy</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:140px;"><canvas id="chart-rl"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Reward / Penalty Log</div>
+            <div class="card-badge badge-ai">LIVE STREAM</div>
+          </div>
+          <div class="reward-log" id="reward-log"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <div class="card-title">Reward Function</div>
+          <div class="card-badge badge-ai">POLICY</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--font-mono);font-size:12px;">
+          <div>
+            <div style="color:var(--ok);margin-bottom:8px;font-size:11px;">▲ POSITIVE REWARDS</div>
+            <div style="color:var(--muted);line-height:2.2;">
+              <span style="color:var(--ok)">+25</span> &nbsp;Optimal bed allocation<br>
+              <span style="color:var(--ok)">+20</span> &nbsp;Correct severity prioritization<br>
+              <span style="color:var(--ok)">+15</span> &nbsp;Wait time &lt; 10 min (critical)<br>
+              <span style="color:var(--ok)">+10</span> &nbsp;Efficient resource utilization<br>
+              <span style="color:var(--ok)">+8</span> &nbsp;&nbsp;Successful load balancing<br>
+              <span style="color:var(--ok)">+5</span> &nbsp;&nbsp;Early crisis detection
+            </div>
+          </div>
+          <div>
+            <div style="color:var(--critical);margin-bottom:8px;font-size:11px;">▼ PENALTIES</div>
+            <div style="color:var(--muted);line-height:2.2;">
+              <span style="color:var(--critical)">−30</span> &nbsp;Critical patient misallocation<br>
+              <span style="color:var(--critical)">−25</span> &nbsp;Delay &gt; 30 min (critical case)<br>
+              <span style="color:var(--critical)">−20</span> &nbsp;Bed underutilization &gt; 20%<br>
+              <span style="color:var(--critical)">−15</span> &nbsp;Wrong priority assignment<br>
+              <span style="color:var(--critical)">−10</span> &nbsp;Missed overflow trigger<br>
+              <span style="color:var(--critical)">−5</span> &nbsp;&nbsp;Transfer recommendation miss
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DIGITAL TWIN ═══ -->
+    <div class="panel" id="panel-twin">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Digital Twin
+        Simulation</h1>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">Simulation Controls</div>
+          <div class="card-badge badge-ai" id="sim-status-badge">IDLE</div>
+        </div>
+        <div class="sim-controls" style="margin-bottom:16px;">
+          <button class="sim-btn" id="btn-normal" onclick="runSim('normal')">Simulate Normal Day</button>
+          <button class="sim-btn" id="btn-peak" onclick="runSim('peak')">Simulate Peak Load</button>
+          <button class="sim-btn" id="btn-disaster" onclick="runSim('disaster')">Simulate Mass Casualty</button>
+          <button class="sim-btn" id="btn-outbreak" onclick="runSim('outbreak')">Simulate Outbreak</button>
+          <button class="sim-btn" onclick="resetSim()">Reset</button>
+        </div>
+        <div id="sim-log"
+          style="font-family:var(--font-mono);font-size:11px;color:var(--muted);line-height:2;min-height:60px;"></div>
+      </div>
+      <div class="twin-canvas">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:12px;">FLOOR PLAN — ICU
+          WING (Live Replica)</div>
+        <div class="twin-grid" id="twin-grid"></div>
+      </div>
+    </div>
+
+    <!-- ═══ NETWORK MAP ═══ -->
+    <div class="panel" id="panel-network">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Regional Hospital Network
+      </h1>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Live Node Topology — Mumbai Region</div>
+          <div class="card-badge badge-live">FEDERATED INTEL</div>
+        </div>
+        <div class="network-container" id="network-map">
+          <!-- SVG Map will be injected here -->
+        </div>
+        <div style="margin-top:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:12px;">
+          <div class="stat-card" style="padding:10px;">
+            <div class="stat-label">NETWORK LOAD</div>
+            <div class="stat-value" style="font-size:18px; color:var(--ok);">64.2%</div>
+          </div>
+          <div class="stat-card" style="padding:10px;">
+            <div class="stat-label">AVG TRANSFER ETA</div>
+            <div class="stat-value" style="font-size:18px; color:var(--accent);">14.2 min</div>
+          </div>
+          <div class="stat-card" style="padding:10px;">
+            <div class="stat-label">NODES ONLINE</div>
+            <div class="stat-value" style="font-size:18px; color:var(--purple);">12 / 12</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ BLOCKCHAIN AUDIT ═══ -->
+    <div class="panel" id="panel-blockchain">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Blockchain Decision Log
+      </h1>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Tamper-Proof Audit Trail</div>
+          <div class="card-badge badge-ai">IMMUTABLE</div>
+        </div>
+        <div class="blockchain-log" id="blockchain-list">
+          <!-- Blockchain items injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DISCHARGE PLANNING ═══ -->
+    <div class="panel" id="panel-discharge">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Automated Discharge Queue</h1>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">Patients Ready for Release</div>
+          <div class="card-badge badge-ok">AI OPTIMIZED</div>
+        </div>
+        <div style="padding:16px; font-size:12px; color:var(--muted); line-height:1.6; border-bottom:1px solid var(--border);">
+          The following patients have been flagged by the AI for potential discharge evaluation. 
+          Beds cleared here will be immediately available for the triage queue.
+        </div>
+        <div id="discharge-list" style="padding:16px;">
+          <!-- Discharge items injected here -->
+        </div>
+      </div>
+      <div class="grid2">
+          <div class="card">
+              <div class="card-title" style="margin-bottom:12px;">Predicted Bed Turnover (24h)</div>
+              <div class="chart-wrap" style="height:120px;"><canvas id="chart-turnover"></canvas></div>
+          </div>
+          <div class="card">
+              <div class="card-title" style="margin-bottom:12px;">Optimization Impact</div>
+              <div style="font-size:24px; color:var(--ok); font-weight:700;">+4.2 Beds/Day</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Efficiency gain from AI discharge predictions.</div>
+          </div>
+      </div>
+    </div>
+
+    <!-- ═══ FAMILY COMMS ═══ -->
+    <div class="panel" id="panel-family">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">Family Communication Hub
+      </h1>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Automated Status Updates</div>
+            <div class="card-badge badge-ok">AI AGENT ACTIVE</div>
+          </div>
+          <div id="family-updates" class="reward-log">
+            <!-- Updates injected here -->
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Communication Metrics</div>
+            <div class="card-badge badge-live">REAL-TIME</div>
+          </div>
+          <div id="comms-stats">
+            <!-- Stats injected here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Voice Feedback Overlay -->
+    <div class="voice-feedback" id="voice-overlay">
+      <div class="pulse-dot" style="background:var(--accent)"></div>
+      <div id="voice-text" style="font-family:var(--font-mono); font-size:12px; color:var(--text);">Listening for
+        commands...</div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /dashboard-wrapper -->
+
+  <!-- BED INSPECTOR MODAL -->
+  <div id="bed-inspector-overlay">
+    <div class="bed-inspector-card">
+      <div class="bed-inspector-header">
+        <h2 style="font-family:var(--font-head); font-size:20px; font-weight:700;">Bed Inspection</h2>
+        <div class="bed-id-badge" id="insp-bed-id">ICU-08</div>
+      </div>
+      
+      <div id="insp-occupied-view">
+        <div class="bed-data-row">
+          <span class="bed-data-label">Patient Identity</span>
+          <span class="bed-data-value" id="insp-patient-name" style="color:var(--accent);">John Doe (P-8241)</span>
+        </div>
+        <div class="bed-data-row">
+          <span class="bed-data-label">Clinical Condition</span>
+          <span class="bed-data-value" id="insp-condition">Cardiac Arrest</span>
+        </div>
+        <div class="bed-data-row">
+          <span class="bed-data-label">Severity Score</span>
+          <span class="bed-data-value" id="insp-score" style="color:var(--critical);">88% (CRITICAL)</span>
+        </div>
+        <div class="bed-data-row" style="border:none; margin-bottom:16px;">
+          <span class="bed-data-label">Admission Timestamp</span>
+          <span class="bed-data-value" id="insp-time">14:22:05</span>
+        </div>
+
+        <!-- Discharge Readiness -->
+        <div style="background:rgba(255,255,255,0.03); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
+           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:11px; color:var(--muted); text-transform:uppercase;">Discharge Readiness</span>
+              <span style="font-family:var(--font-mono); font-weight:700; color:var(--ok);" id="insp-readiness">74%</span>
+           </div>
+           <div class="conf-bar" style="height:8px;"><div class="conf-fill" id="insp-readiness-bar" style="width:74%; background:var(--ok);"></div></div>
+           <div style="font-size:10px; color:var(--muted); margin-top:8px;" id="insp-readiness-text">Patient responding well to treatment. Evaluation in 6.4h.</div>
+        </div>
+        
+        <div style="display:flex; flex-direction:column; gap:8px;">
+           <button class="auth-btn discharge-btn" onclick="dischargePatient()">Discharge Patient</button>
+           <button class="auth-btn transfer-btn" onclick="initiateTransfer()">Initiate Internal Transfer</button>
+           <button class="auth-btn" style="margin-top:12px; background:var(--bg3); border:1px solid var(--border); color:var(--text);" onclick="closeBedInspector()">Close Inspection</button>
+        </div>
+      </div>
+
+    <!-- TRANSFER BANNER -->
+    <div id="transfer-banner" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:4000; background:var(--bg2); border:1px solid var(--accent); padding:12px 24px; border-radius:30px; box-shadow:0 10px 40px rgba(0,0,0,0.5); align-items:center; gap:16px;">
+       <div class="pulse-dot"></div>
+       <div style="font-family:var(--font-mono); font-size:12px; color:var(--text);">TRANSFER MODE: SELECT DESTINATION BED</div>
+       <button class="auth-btn" style="padding:6px 16px; font-size:11px; width:auto;" onclick="cancelTransfer()">CANCEL</button>
+    </div>
+
+      <div id="insp-available-view" style="display:none; text-align:center;">
+        <div style="font-size:32px; margin-bottom:16px;">🟢</div>
+        <h3 style="font-family:var(--font-head); margin-bottom:8px;">Ready for Intake</h3>
+        <p style="color:var(--muted); font-size:12px; margin-bottom:24px;">This bed is sanitized and ready for immediate clinical allocation.</p>
+        
+        <div class="bed-data-row" style="text-align:left; border-top:1px solid var(--border);">
+          <span class="bed-data-label">Next Priority Patient</span>
+          <span class="bed-data-value" id="insp-next-patient" style="color:var(--accent);">Loading...</span>
+        </div>
+        
+        <button class="auth-btn" style="margin-top:24px;" onclick="admitPriorityPatient()">Admit Priority Patient</button>
+        <div style="text-align:center; margin-top:16px; color:var(--muted); font-size:11px; cursor:pointer;" onclick="closeBedInspector()">Cancel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT INSPECTOR MODAL -->
+  <div id="alert-inspector-overlay" style="display:none; position:fixed; inset:0; z-index:5001; background:rgba(0,0,0,0.8); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:20px;">
+    <div class="bed-inspector-card" style="max-width:450px; border:1px solid rgba(255,255,255,0.1); background:var(--bg2);">
+      <div class="bed-inspector-header">
+        <h2 style="font-family:var(--font-head); font-size:20px; font-weight:700;">Alert Intelligence</h2>
+        <div class="bed-id-badge" id="insp-alert-level" style="background:var(--critical);">CRITICAL</div>
+      </div>
+      
+      <div style="margin-bottom:24px;">
+        <div style="font-family:var(--font-head); font-size:18px; font-weight:700; margin-bottom:8px;" id="insp-alert-title">ICU Capacity Overload</div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:var(--muted);" id="insp-alert-loc">Location: CENTRAL ICU WING</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Deep Diagnostic Context</div>
+        <div style="font-size:13px; color:var(--text); line-height:1.6;" id="insp-alert-desc">
+          Predictive model cluster-7 indicates 94% probability of surge within 2.3 hours. 
+          Current inflow: 4.2 patients/hr. Historical baseline: 1.1 patients/hr.
+        </div>
+      </div>
+
+      <div style="margin-bottom:24px;">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:12px;">AI Recommended Protocols</div>
+        <div class="bc-item" style="border-left-color:var(--accent); background:rgba(0,200,255,0.05); margin-bottom:8px;">
+          <div style="color:var(--accent); font-weight:700;">ALPHA-2 PROTOCOL</div>
+          <div style="font-size:10px;">Immediate bed conversion in Wing B.</div>
+        </div>
+        <div class="bc-item" style="border-left-color:var(--warn); background:rgba(255,170,0,0.05);">
+          <div style="color:var(--warn); font-weight:700;">STAFF RECALL</div>
+          <div style="font-size:10px;">Alerting off-duty surgical teams.</div>
+        </div>
+      </div>
+      
+      <div style="display:flex; flex-direction:column; gap:8px;">
+         <button class="auth-btn" style="background:var(--ok); border-color:var(--ok);" onclick="closeAlertInspector()">ACKNOWLEDGE & MONITOR</button>
+         <button class="auth-btn" style="background:var(--bg3); border:1px solid var(--border); color:var(--text);" onclick="closeAlertInspector()">CLOSE DISMISS</button>
+      </div>
+      <div style="text-align:center; margin-top:20px; font-family:var(--font-mono); font-size:9px; color:var(--critical); cursor:pointer;" onclick="alert('MANUAL OVERRIDE: Alert suppressed. Reason logged to blockchain.')">⚠ MANUAL OVERRIDE (ADMIN ONLY)</div>
+    </div>
+  </div>
+
+    <!-- ═══ ALERTS CENTER ═══ -->
+    <div class="panel" id="panel-alerts">
+      <h1 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:16px;">System Alerts & Crisis Center</h1>
+      <div class="grid2" style="margin-bottom:20px;">
+        <div class="card" style="border-left: 4px solid var(--critical);">
+          <div class="stat-label">CRITICAL ALERTS</div>
+          <div class="stat-value" id="alert-count-critical" style="color:var(--critical);">1</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--warn);">
+          <div class="stat-label">ACTIVE WARNINGS</div>
+          <div class="stat-value" id="alert-count-warn" style="color:var(--warn);">2</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Live Intelligence Feed</div>
+          <div class="card-badge badge-live">REAL-TIME MONITORING</div>
+        </div>
+        <div id="alerts-center-list" style="padding:16px;">
+          <!-- Alerts will be injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SETTINGS & PROFILE ═══ -->
+    <div class="panel" id="panel-settings">
+      <div style="margin-bottom:24px; display:flex; align-items:baseline; justify-content:space-between;">
+        <h1 style="font-family:var(--font-head);font-size:24px;font-weight:700;">Account & System Settings</h1>
+      </div>
+
+      <div class="grid2">
+        <!-- Profile Card -->
+        <div class="card" style="padding:24px;">
+          <div style="display:flex; gap:16px; align-items:center; margin-bottom:20px;">
+            <div style="width:60px; height:60px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:24px; border:2px solid var(--accent);">
+              👨‍⚕️
+            </div>
+            <div>
+              <div style="font-family:var(--font-head); font-size:20px; font-weight:700;">Dr. ADMIN-001</div>
+              <div style="font-family:var(--font-mono); font-size:12px; color:var(--muted);">Chief Medical Officer</div>
+            </div>
+          </div>
+          <div class="bed-data-row">
+            <span class="bed-data-label">Email</span>
+            <span class="bed-data-value">admin@medcore.ai</span>
+          </div>
+          <div class="bed-data-row">
+            <span class="bed-data-label">Security Clearance</span>
+            <span class="bed-data-value" style="color:var(--ok);">Level 5 (MAX)</span>
+          </div>
+          <button class="auth-btn" style="margin-top:16px;">Edit Profile</button>
+        </div>
+
+        <!-- Normal Settings -->
+        <div class="card" style="padding:24px;">
+          <div class="card-title" style="margin-bottom:16px;">Preferences</div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">Dark Mode</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Toggle application theme</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--accent); border-radius:10px; position:relative;">
+              <div style="width:16px; height:16px; background:#fff; border-radius:50%; position:absolute; top:2px; right:2px;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">Desktop Notifications</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Receive critical patient alerts</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--accent); border-radius:10px; position:relative;">
+              <div style="width:16px; height:16px; background:#fff; border-radius:50%; position:absolute; top:2px; right:2px;"></div>
+            </div>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">AI Auto-Allocation</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Allow AI to assign beds without approval</div>
+            </div>
+            <div style="width:40px; height:20px; background:var(--surface2); border-radius:10px; position:relative; border:1px solid var(--border);">
+              <div style="width:16px; height:16px; background:var(--muted); border-radius:50%; position:absolute; top:1px; left:2px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Account Center -->
+      <div class="card" style="margin-top:16px; padding:24px;">
+        <div class="card-title" style="margin-bottom:16px;">Account Center</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:13px; color:var(--muted); line-height:1.6;">
+            Manage your hospital network credentials, biometric access protocols, and linked devices.<br>
+            For emergency manual override, contact the IT Command Center.
+          </div>
+          <button class="auth-btn" style="width:auto; padding:8px 24px;">Manage Account</button>
+        </div>
+      </div>
+    </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script>
+    // ─── AUTH LOGIC ───
+    let currentAuthTab = 'staff';
+
+    function logoutSystem() {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-dashboard').classList.add('active');
+      localStorage.removeItem('hospital_session');
+      document.getElementById('auth-gateway').style.display = 'flex';
+      alert('Securely logged out from MedCore AI Gateway.');
+    }
+
+    function setAuthTab(tab) {
+      currentAuthTab = tab;
+      document.getElementById('tab-staff').classList.toggle('active', tab === 'staff');
+      document.getElementById('tab-patient').classList.toggle('active', tab === 'patient');
+      document.getElementById('form-staff').style.display = tab === 'staff' ? 'block' : 'none';
+      document.getElementById('form-patient').style.display = tab === 'patient' ? 'block' : 'none';
+    }
+
+    function runBiometricScan() {
+      const id = currentAuthTab === 'staff' ? document.getElementById('staff-id').value : document.getElementById('admit-card').value;
+      if (!id) return alert("Please enter identification first.");
+
+      const overlay = document.getElementById('bio-scanner-overlay');
+      const status = document.getElementById('bio-status');
+      overlay.style.display = 'flex';
+      
+      const steps = ['Initializing Scan...', 'Reading Patterns...', 'Matching Biometrics...', 'Access Granted'];
+      let i = 0;
+      const interval = setInterval(() => {
+        status.innerText = steps[i];
+        i++;
+        if (i >= steps.length) {
+          clearInterval(interval);
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            performLogin(id);
+          }, 600);
+        }
+      }, 700);
+    }
+
+    function performLogin(id) {
+       // Success Sequence
+       document.getElementById('auth-gateway').style.display = 'none';
+       document.getElementById('dashboard-wrapper').style.display = 'block';
+       localStorage.setItem('hospital_session', 'active');
+       localStorage.setItem('user_id', id);
+       
+       if (typeof ecosystem !== 'undefined') ecosystem.render();
+    }
+
+    function logout() {
+      if(confirm("Terminate clinical session?")) {
+        localStorage.removeItem('hospital_session');
+        window.location.reload();
+      }
+    }
+
+    // ─── ID GENERATOR ───
+    function openGenerator() { document.getElementById('id-modal').style.display = 'flex'; }
+    function closeGenerator() { 
+      document.getElementById('id-modal').style.display = 'none'; 
+      document.getElementById('generator-form').style.display = 'block';
+      document.getElementById('generator-result').style.display = 'none';
+    }
+
+    function generateAdmitCard() {
+      const name = document.getElementById('gen-name').value;
+      const symptom = document.getElementById('gen-symptom').value;
+      if (!name || !symptom) return alert("Please fill all clinical fields.");
+
+      const newId = 'ADM-2026-' + Math.floor(Math.random() * 9000 + 1000);
+      document.getElementById('res-id').innerText = newId;
+      document.getElementById('res-name').innerText = name;
+      
+      document.getElementById('generator-form').style.display = 'none';
+      document.getElementById('generator-result').style.display = 'block';
+    }
+
+    function useGeneratedCard() {
+      const newId = document.getElementById('res-id').innerText;
+      document.getElementById('admit-card').value = newId;
+      closeGenerator();
+      runBiometricScan();
+    }
+
+    // Check session on load
+    window.addEventListener('load', () => {
+      if (localStorage.getItem('hospital_session')) {
+        document.getElementById('auth-gateway').style.display = 'none';
+        document.getElementById('dashboard-wrapper').style.display = 'block';
+      }
+    });
+
+    // ─── CLOCK ───
+    function updateClock() {
+      const n = new Date();
+      if (document.getElementById('clock')) {
+        document.getElementById('clock').textContent = n.toLocaleTimeString('en-IN', { hour12: false });
+      }
+      if (document.getElementById('last-sync')) {
+        document.getElementById('last-sync').textContent = Math.floor(Math.random() * 3 + 1) + 's ago';
+      }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ─── NAV ───
+    function showPanel(id) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      event.currentTarget.classList.add('active');
+      if (id === 'network') ecosystem.render(); // Force network redraw
+    }
+
+    function showDecisionReport(id, reason, conf) {
+      const reportId = 'DE-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+      alert(`DEEP INTELLIGENCE REPORT\n\nDecision ID: ${reportId}\nPatient/Unit: ${id}\nPrimary Factor: ${reason}\nConfidence: ${conf}%\n\nEthical Governance: Bias-Free Optimized Check Passed.\nResource Allocation Stability: NOMINAL`);
+    }
+
+    // ─── ECOSYSTEM MANAGER ───
+    class EcosystemManager {
+      constructor() {
+        this.isCrisis = false;
+        this.simMode = 'normal';
+        this.tick = 0;
+        this.wards = [
+          { id: 'icu', name: 'ICU — Critical Care', total: 46, occupied: 42, critical: 18, maint: 2, color: 'var(--critical)' },
+          { id: 'er', name: 'Emergency', total: 30, occupied: 24, critical: 8, maint: 1, color: 'var(--warn)' },
+          { id: 'gen-a', name: 'General — Wing A', total: 80, occupied: 68, critical: 4, maint: 3, color: 'var(--accent)' },
+          { id: 'gen-b', name: 'General — Wing B', total: 80, occupied: 72, critical: 6, maint: 2, color: 'var(--accent)' },
+          { id: 'surg', name: 'Surgical', total: 50, occupied: 38, critical: 5, maint: 2, color: 'var(--purple)' },
+          { id: 'peds', name: 'Pediatric', total: 34, occupied: 22, critical: 2, maint: 1, color: 'var(--teal)' },
+        ];
+        this.patients = [];
+        this.decisions = [];
+        this.blockchain = [];
+        this.familyComms = [];
+        this.network = [
+          { id: 1, name: 'Metro North', dist: '4.2 km', icu: 8, gen: 22, x: 200, y: 150 },
+          { id: 2, name: 'KEM Hospital', dist: '7.1 km', icu: 3, gen: 41, x: 500, y: 100 },
+          { id: 3, name: 'Lilavati', dist: '9.3 km', icu: 0, gen: 12, x: 350, y: 300 },
+          { id: 4, name: 'Hinduja', dist: '6.8 km', icu: 5, gen: 28, x: 100, y: 250 },
+          { id: 5, name: 'Breach Candy', dist: '11.5 km', icu: 12, gen: 15, x: 600, y: 280 },
+        ];
+        this.bedRegistry = {};
+        this.rlReward = 847;
+        this.rlEpisodes = 12441;
+        this.init();
+      }
+
+      init() {
+        // Seed initial patients
+        const conditions = ['Cardiac Arrest', 'Stroke', 'Pneumonia', 'Trauma', 'Fracture', 'Appendicitis', 'Hypertension'];
+        for (let i = 0; i < 8; i++) {
+          this.generatePatient(conditions[Math.floor(Math.random() * conditions.length)]);
+        }
+        this.runSimulation();
+      }
+
+      generatePatient(condition) {
+        const id = 'P-' + (Math.floor(Math.random() * 9000) + 1000);
+        const score = Math.floor(Math.random() * 60) + 30; // 30-90
+        const priority = score > 80 ? 'CRITICAL' : score > 60 ? 'MODERATE' : 'MILD';
+        const p = {
+          id,
+          arrival: new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit' }),
+          condition,
+          score,
+          priority,
+          status: 'Waiting',
+          bed: 'Pending',
+          logs: []
+        };
+        this.patients.unshift(p);
+        if (this.patients.length > 20) this.patients.pop();
+        return p;
+      }
+
+      calculateTriage(p) {
+        // Advanced formula simulation
+        const base = p.score;
+        const loadFactor = (this.getTotalOccupancy() / this.getTotalCapacity()) * 10;
+        const finalScore = Math.min(100, Math.round(base + loadFactor));
+        return finalScore;
+      }
+
+      autonomousAllocate() {
+        const waiting = this.patients.filter(p => p.status === 'Waiting');
+        if (waiting.length === 0) return;
+
+        waiting.sort((a, b) => b.score - a.score);
+        const p = waiting[0];
+
+        // Decision logic
+        let targetWard = null;
+        if (p.score > 75) targetWard = this.wards.find(w => w.id === 'icu' || w.id === 'er');
+        else targetWard = this.wards.find(w => w.occupied < w.total && w.id.startsWith('gen'));
+
+        if (targetWard && targetWard.occupied < targetWard.total) {
+          targetWard.occupied++;
+          p.status = 'Allocated';
+          p.bed = targetWard.id.toUpperCase().split('-')[0] + '-' + (Math.floor(Math.random() * 20) + 1);
+          this.logDecision('alloc', `Patient ${p.id} → ${p.bed}`, `Severity ${p.score}%. High vitals priority. Resource available in ${targetWard.name}.`, 94 + Math.random() * 5);
+          this.logBlockchain(p.id, 'BED_ALLOCATION', targetWard.id, p.bed);
+          this.sendFamilyUpdate(p.id, `Patient successfully allocated to ${targetWard.name}. Treatment starting.`);
+          this.rlReward += 25;
+        } else {
+          this.logDecision('alert', `Overflow in ${p.condition} queue`, `No beds available for ${p.id}. Suggesting regional transfer.`, 88);
+          this.rlReward -= 10;
+        }
+      }
+
+      logDecision(type, text, reason, conf) {
+        const d = {
+          type,
+          label: type.toUpperCase(),
+          text,
+          reason,
+          conf: Math.round(conf),
+          time: new Date().toLocaleTimeString('en-IN', { hour12: false })
+        };
+        this.decisions.unshift(d);
+        if (this.decisions.length > 10) this.decisions.pop();
+      }
+
+      logBlockchain(patientId, action, ward, detail) {
+        const hash = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        this.blockchain.unshift({
+          patientId,
+          action,
+          ward,
+          detail,
+          hash: '0x' + hash.toUpperCase(),
+          time: new Date().toLocaleTimeString('en-IN', { hour12: false })
+        });
+        if (this.blockchain.length > 15) this.blockchain.pop();
+      }
+
+      sendFamilyUpdate(patientId, message) {
+        this.familyComms.unshift({
+          patientId,
+          message,
+          time: 'Just now',
+          status: 'SENT'
+        });
+        if (this.familyComms.length > 8) this.familyComms.pop();
+      }
+
+      getTotalOccupancy() { return this.wards.reduce((a, b) => a + b.occupied, 0); }
+      getTotalCapacity() { return this.wards.reduce((a, b) => a + b.total, 0); }
+
+      toggleCrisis() {
+        this.isCrisis = !this.isCrisis;
+        document.body.classList.toggle('crisis-mode', this.isCrisis);
+        const btn = document.getElementById('btn-crisis');
+        btn.textContent = this.isCrisis ? 'CRISIS MODE: ACTIVE' : '3 ALERTS / STABLE';
+        this.logDecision(this.isCrisis ? 'alert' : 'alloc', this.isCrisis ? 'CRISIS PROTOCOL ALPHA' : 'STABLE MODE RESTORED', this.isCrisis ? 'Mass casualty simulation triggered. ICU reconfiguration initiated.' : 'Normal operations resumed.', 100);
+        
+        if (this.isCrisis) {
+          this.wards.forEach(w => { if (w.id.startsWith('gen')) w.total -= 5; if (w.id === 'icu') w.total += 5; });
+        } else {
+          this.wards.forEach(w => { if (w.id.startsWith('gen')) w.total += 5; if (w.id === 'icu') w.total -= 5; });
+        }
+      }
+
+      runSimulation() {
+        setInterval(() => {
+          this.tick++;
+          // Random patient arrival
+          if (Math.random() > (this.isCrisis ? 0.3 : 0.8)) {
+            const conds = ['Cardiac', 'Fracture', 'Respiratory', 'Trauma', 'Chest Pain'];
+            this.generatePatient(conds[Math.floor(Math.random() * conds.length)]);
+          }
+          // Allocation cycle
+          if (this.tick % 2 === 0) this.autonomousAllocate();
+
+          // Random Voice Command Simulation
+          if (Math.random() > 0.92) this.simulateVoice();
+
+          this.rlEpisodes += Math.floor(Math.random() * 5);
+          this.rlReward += (Math.random() > 0.5 ? 2 : -1);
+
+          this.render();
+        }, 3000);
+      }
+
+      simulateVoice() {
+        const overlay = document.getElementById('voice-overlay');
+        const text = document.getElementById('voice-text');
+        const commands = [
+          "Searching for nearest ICU bed with ventilators...",
+          "Analyzing regional network for emergency transfer...",
+          "Recalculating survival probability for P-2844...",
+          "Checking staff fatigue levels in Wing B...",
+          "Simulating epidemic surge for Zone 4..."
+        ];
+        text.textContent = commands[Math.floor(Math.random() * commands.length)];
+        overlay.style.display = 'flex';
+        setTimeout(() => { overlay.style.display = 'none'; }, 2500);
+      }
+
+      render() {
+        renderWards(this.wards);
+        renderBedMap(this.wards);
+        renderTriage(this.patients);
+        renderDecisions('dash-decisions', 3, this.decisions);
+        renderDecisions('decisions-list', null, this.decisions);
+        renderBlockchain(this.blockchain);
+        renderFamily(this.familyComms);
+        renderNetwork(this.network);
+        renderDischarge();
+        renderAlertCenter();
+        renderTwin();
+        renderRL();
+        renderExternal();
+        
+        document.getElementById('stat-occ').textContent = this.getTotalOccupancy();
+        document.getElementById('stat-total').textContent = this.getTotalCapacity();
+        document.getElementById('stat-occ-pct').textContent = Math.round(this.getTotalOccupancy() / this.getTotalCapacity() * 100) + '%';
+        if(document.getElementById('rl-reward')) document.getElementById('rl-reward').textContent = '+' + this.rlReward;
+        if(document.getElementById('rl-eps')) document.getElementById('rl-eps').textContent = this.rlEpisodes.toLocaleString();
+      }
+    }
+
+    const ecosystem = new EcosystemManager();
+
+    function toggleCrisis() { ecosystem.toggleCrisis(); }
+
+    const alerts = [
+      { level: 'critical', icon: '⚠', title: 'ICU capacity approaching critical threshold (91%)', location: 'CENTRAL ICU', desc: 'Predicted to hit 95% within 2.3 hours. Crisis protocol Alpha-2 recommended.', time: '2 min ago' },
+      { level: 'warn', icon: '◎', title: 'Heavy rainfall detected — accident risk elevated', location: 'REGIONAL CATCHMENT', desc: 'Weather API indicates heavy rain. Historical correlation: +23% ER admissions.', time: '8 min ago' },
+      { level: 'warn', icon: '◉', title: 'Flu season cluster detected in Zone 4', location: 'ZONE 4 / WARD B', desc: 'Public health API reports 34% rise in ILI cases. Surges expected.', time: '14 min ago' },
+      { level: 'info', icon: '▷', title: '2 ambulances en route — ETA 8 and 14 minutes', location: 'EMERGENCY ENTRY', desc: 'AMB-04 (cardiac) and AMB-07 (trauma). Beds pre-reserved.', time: '3 min ago' },
+      { level: 'info', icon: '◆', title: 'RL agent updated policy — efficiency +4.3%', location: 'AI ENGINE', desc: 'Model episode 12,441 complete. Allocation accuracy improved.', time: '22 min ago' },
+    ];
+
+    const feeds = [
+      { icon: '🦠', name: 'Public Health API — ICMR', value: 'Flu cluster Z4: +34% ILI cases', status: 'ACTIVE', statusColor: 'var(--ok)', bg: 'rgba(0,232,151,0.1)' },
+      { icon: '🌧', name: 'Weather API — IMD', value: 'Heavy rain alert: Mumbai. Risk: HIGH', status: 'ACTIVE', statusColor: 'var(--warn)', bg: 'rgba(255,170,0,0.1)' },
+      { icon: '🚑', name: 'Ambulance Dispatch — 108', value: '2 units en route. AMB-04 ETA 8m', status: 'LIVE', statusColor: 'var(--critical)', bg: 'rgba(255,64,96,0.1)' },
+      { icon: '🏥', name: 'Regional Hospital Network', value: 'Metro North: 8 ICU free. KEM: 3 ICU', status: 'ACTIVE', statusColor: 'var(--ok)', bg: 'rgba(0,200,255,0.08)' },
+      { icon: '👥', name: 'Staff Management System', value: 'On duty: 42 nurses, 18 doctors, 6 ICU spec.', status: 'SYNCED', statusColor: 'var(--purple)', bg: 'rgba(167,139,250,0.1)' },
+    ];
+
+    const hospitals = [
+      { name: 'Metro North Hospital', dist: '4.2 km', icu: 8, gen: 22, status: 'ACCEPTING', rating: 4.8 },
+      { name: 'KEM Hospital', dist: '7.1 km', icu: 3, gen: 41, status: 'ACCEPTING', rating: 4.5 },
+      { name: 'Lilavati Hospital', dist: '9.3 km', icu: 0, gen: 12, status: 'ICU FULL', rating: 4.9 },
+      { name: 'Hinduja Hospital', dist: '6.8 km', icu: 5, gen: 28, status: 'ACCEPTING', rating: 4.7 },
+    ];
+
+    // ─── RENDER WARD UTILIZATION ───
+    function renderWards(wards) {
+      const el = document.getElementById('ward-sections');
+      if (!el) return;
+      el.innerHTML = wards.map(w => {
+        const pct = Math.round(w.occupied / w.total * 100);
+        const fill = pct > 90 ? 'var(--critical)' : pct > 75 ? 'var(--warn)' : 'var(--ok)';
+        return `<div class="ward-section">
+      <div class="ward-label">
+        <span>${w.name}</span>
+        <span style="color:${fill};font-family:var(--font-mono);font-size:11px;">${w.occupied}/${w.total} (${pct}%)</span>
+      </div>
+      <div class="ward-bar"><div class="ward-fill" style="width:${pct}%;background:${fill};"></div></div>
+    </div>`;
+      }).join('');
+    }
+
+    // ─── RENDER BED MAP ───
+    let isTransferMode = false;
+
+    function renderBedMap(wards) {
+      const el = document.getElementById('bed-map-content');
+      if (!el) return;
+      el.innerHTML = wards.map(w => {
+        const avail = w.total - w.occupied - w.maint;
+        const cells = Array.from({ length: w.total }, (_, i) => {
+          let cls, label;
+          if (i < w.critical) { cls = 'critical'; label = '⚠'; }
+          else if (i < w.occupied) { cls = 'occupied'; label = '●'; }
+          else if (i < w.total - w.maint) { cls = 'available'; label = '○'; }
+          else { cls = 'maintenance'; label = 'M'; }
+          
+          let action = `openBedInspector('${w.id}', ${i}, '${cls}')`;
+          let cellCls = cls;
+          if (isTransferMode && cls === 'available') {
+             cellCls += ' transfer-target';
+             action = `executeTransfer('${w.id}', ${i})`;
+          }
+
+          return `<div class="bed-cell ${cellCls}" title="${w.name} Bed ${i + 1}" onclick="${action}">${label}</div>`;
+        }).join('');
+        return `<div class="card" style="margin-bottom:12px;">
+      <div class="card-head"><div class="card-title">${w.name}</div><div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${avail} available / ${w.total} total</div></div>
+      <div class="bed-grid">${cells}</div>
+    </div>`;
+      }).join('');
+    }
+
+    // ─── BED INSPECTOR LOGIC ───
+    let selectedBed = null;
+
+    function openBedInspector(wardId, index, status) {
+      if (isTransferMode) return; // Prevent normal inspection during transfer
+
+      selectedBed = { wardId, index };
+      const overlay = document.getElementById('bed-inspector-overlay');
+      const bid = document.getElementById('insp-bed-id');
+      const ward = ecosystem.wards.find(w => w.id === wardId);
+      
+      bid.innerText = wardId.toUpperCase() + '-' + (index + 1);
+      overlay.style.display = 'flex';
+
+      if (status === 'occupied' || status === 'critical') {
+        document.getElementById('insp-occupied-view').style.display = 'block';
+        document.getElementById('insp-available-view').style.display = 'none';
+        
+        const p = ecosystem.bedRegistry[`${wardId}-${index}`] || {
+            name: "Patient " + (Math.floor(Math.random() * 900) + 100),
+            id: "P-" + (Math.floor(Math.random() * 9000) + 1000),
+            condition: "General Observation",
+            score: Math.floor(Math.random() * 40) + 30,
+            time: "08:45:12"
+        };
+        
+        document.getElementById('insp-patient-name').innerText = `${p.name} (${p.id})`;
+        document.getElementById('insp-condition').innerText = p.condition;
+        const color = p.score > 75 ? 'var(--critical)' : 'var(--accent)';
+        document.getElementById('insp-score').innerText = `${p.score}% (${p.score > 75 ? 'CRITICAL' : 'STABLE'})`;
+        document.getElementById('insp-score').style.color = color;
+        document.getElementById('insp-time').innerText = p.time;
+
+        const readiness = p.readiness || Math.floor(Math.random() * 40) + 30;
+        document.getElementById('insp-readiness').innerText = readiness + '%';
+        document.getElementById('insp-readiness-bar').style.width = readiness + '%';
+        document.getElementById('insp-readiness-text').innerText = readiness > 80 ? 'Patient ready for clinical release. Pending final consult.' : 'Recovery in progress. Vitals stabilizing.';
+        document.getElementById('insp-readiness').style.color = readiness > 80 ? 'var(--ok)' : 'var(--accent)';
+        document.getElementById('insp-readiness-bar').style.background = readiness > 80 ? 'var(--ok)' : 'var(--accent)';
+      } else if (status === 'available') {
+        document.getElementById('insp-occupied-view').style.display = 'none';
+        document.getElementById('insp-available-view').style.display = 'block';
+        
+        const nextP = ecosystem.patients.find(p => p.status === 'Waiting');
+        document.getElementById('insp-next-patient').innerText = nextP ? `${nextP.id} (${nextP.condition})` : "No pending cases";
+      } else {
+        alert("Maintenance session in progress. Bed locked.");
+        closeBedInspector();
+      }
+    }
+
+    function closeBedInspector() {
+      document.getElementById('bed-inspector-overlay').style.display = 'none';
+    }
+
+    function dischargePatient() {
+       if (!confirm("Confirm patient discharge? Clinical records will be finalized.")) return;
+       
+       const ward = ecosystem.wards.find(w => w.id === selectedBed.wardId);
+       const p = ecosystem.bedRegistry[`${selectedBed.wardId}-${selectedBed.index}`] || { id: "P-XXXX" };
+       
+       ward.occupied--;
+       delete ecosystem.bedRegistry[`${selectedBed.wardId}-${selectedBed.index}`];
+       
+       ecosystem.logDecision('alloc', `Discharge: ${p.id}`, `Patient clinically cleared from ${ward.name}. Bed sanitized.`, 100);
+       ecosystem.rlReward += 10;
+       
+       closeBedInspector();
+       ecosystem.render();
+    }
+
+    function initiateTransfer() {
+       isTransferMode = true;
+       closeBedInspector();
+       document.getElementById('transfer-banner').style.display = 'flex';
+       ecosystem.render();
+    }
+
+    function cancelTransfer() {
+       isTransferMode = false;
+       document.getElementById('transfer-banner').style.display = 'none';
+       ecosystem.render();
+    }
+
+    function executeTransfer(toWardId, toIndex) {
+       const fromWard = ecosystem.wards.find(w => w.id === selectedBed.wardId);
+       const toWard = ecosystem.wards.find(w => w.id === toWardId);
+       const pData = ecosystem.bedRegistry[`${selectedBed.wardId}-${selectedBed.index}`] || { id: "P-XXXX", name: "Transfer Patient" };
+       
+       // Migration
+       fromWard.occupied--;
+       toWard.occupied++;
+       
+       ecosystem.bedRegistry[`${toWardId}-${toIndex}`] = pData;
+       delete ecosystem.bedRegistry[`${selectedBed.wardId}-${selectedBed.index}`];
+       
+       ecosystem.logDecision('alloc', `Transfer: ${pData.id} → ${toWardId.toUpperCase()}-${toIndex + 1}`, `Internal relocation from ${fromWard.name} to ${toWard.name}.`, 100);
+       
+       isTransferMode = false;
+       document.getElementById('transfer-banner').style.display = 'none';
+       ecosystem.render();
+       alert("Patient successfully transferred to " + toWardId.toUpperCase() + "-" + (toIndex + 1));
+    }
+
+    function admitPriorityPatient() {
+       const ward = ecosystem.wards.find(w => w.id === selectedBed.wardId);
+       const p = ecosystem.patients.find(p => p.status === 'Waiting');
+       
+       if (!p) return alert("Queue empty.");
+       
+       ward.occupied++;
+       p.status = 'Allocated';
+       p.bed = ward.id.toUpperCase() + '-' + (selectedBed.index + 1);
+       
+       ecosystem.bedRegistry[`${selectedBed.wardId}-${selectedBed.index}`] = {
+           name: "Patient " + p.id.split('-')[1],
+           id: p.id,
+           condition: p.condition,
+           score: p.score,
+           time: new Date().toLocaleTimeString('en-IN', { hour12: false })
+       };
+
+       ecosystem.logDecision('alloc', `Manual Intake: ${p.id} → ${p.bed}`, `Point-of-care override by staff.`, 100);
+       ecosystem.rlReward += 15;
+       
+       closeBedInspector();
+       ecosystem.render();
+    }
+
+    // ─── RENDER TRIAGE ───
+    function renderTriage(patients) {
+      const el = document.getElementById('triage-body');
+      if (!el) return;
+      el.innerHTML = patients.map(p => {
+        const sc = p.score;
+        const cls = sc >= 75 ? 'sev-critical' : sc >= 50 ? 'sev-moderate' : 'sev-mild';
+        const fill = sc >= 75 ? 'var(--critical)' : sc >= 50 ? 'var(--warn)' : 'var(--ok)';
+        return `<tr>
+      <td style="font-family:var(--font-mono);color:var(--accent);">${p.id}</td>
+      <td style="font-family:var(--font-mono);color:var(--muted);">${p.arrival}</td>
+      <td>${p.condition}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:var(--font-mono);font-weight:500;color:${fill};">${p.score}</span>
+          <div class="score-bar" style="width:60px;"><div class="score-fill" style="width:${p.score}%;background:${fill};"></div></div>
+        </div>
+      </td>
+      <td><span class="sev-pill ${cls}">${p.priority}</span></td>
+      <td style="color:var(--muted);font-size:11px;">${p.status}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:${p.bed === 'Pending' ? 'var(--muted)' : 'var(--accent)'};">${p.bed}</td>
+    </tr>`;
+      }).join('');
+    }
+
+    // ─── RENDER DECISIONS ───
+    function renderDecisions(containerId, limit, decisions) {
+      const el = document.getElementById(containerId);
+      if (!el || !decisions) return;
+      const list = limit ? decisions.slice(0, limit) : decisions;
+      el.innerHTML = list.map(d => {
+        const safeReason = d.reason.replace(/'/g, "\\'");
+        return `<div class="decision-item ${d.type}" onclick="showDecisionReport('${d.text.split(' ')[1]}', '${safeReason}', ${d.conf})" style="cursor:help;">
+          <div class="decision-row">
+            <span class="decision-type dt-${d.type}">${d.label}</span>
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">${d.time}</span>
+          </div>
+          <div class="decision-text">${d.text}</div>
+          <div class="decision-reason" style="margin-top:4px;">${d.reason} <span style="color:var(--accent); font-size:9px;">[Details]</span></div>
+          <div class="confidence">
+            <span class="conf-label">Confidence</span>
+            <div class="conf-bar"><div class="conf-fill" style="width:${d.conf}%;"></div></div>
+            <span class="conf-pct">${d.conf}%</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ─── RENDER BLOCKCHAIN ───
+    function renderBlockchain(logs) {
+      const el = document.getElementById('blockchain-list');
+      if (!el) return;
+      el.innerHTML = logs.map(l => `
+        <div class="bc-item">
+          <div>
+            <div style="font-family:var(--font-mono); font-size:10px; font-weight:600; color:var(--text);">${l.action}: ${l.patientId}</div>
+            <div style="font-size:10px; color:var(--muted); margin-top:2px;">Target: ${l.ward} (${l.detail})</div>
+            <div class="bc-hash">${l.hash}</div>
+          </div>
+          <div style="margin-left:auto; font-family:var(--font-mono); font-size:10px; color:var(--muted);">${l.time}</div>
+        </div>
+      `).join('');
+    }
+
+    // ─── RENDER FAMILY ───
+    function renderFamily(comms) {
+      const fu = document.getElementById('family-updates');
+      if (fu) {
+        fu.innerHTML = comms.map(c => `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+              <span style="color:var(--accent); font-family:var(--font-mono); font-size:10px;">To: ${c.patientId} (Next of Kin)</span>
+              <span style="color:var(--ok); font-family:var(--font-mono); font-size:9px;">${c.status}</span>
+            </div>
+            <div style="font-size:11px; color:var(--text); line-height:1.4;">${c.message}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // ─── RENDER NETWORK ───
+    function renderNetwork(nodes) {
+      const el = document.getElementById('network-map');
+      if (!el) return;
+      el.innerHTML = ''; 
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 800 400");
+      svg.style.width = "100%";
+      svg.style.height = "100%";
+
+      const mainX = 400, mainY = 200;
+
+      // Draw connections
+      nodes.forEach(n => {
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", mainX);
+        line.setAttribute("y1", mainY);
+        line.setAttribute("x2", n.x);
+        line.setAttribute("y2", n.y);
+        line.setAttribute("class", "flow-line");
+        if (n.status === 'CRITICAL') line.style.stroke = 'var(--critical)';
+        svg.appendChild(line);
+      });
+
+      // Draw regional nodes
+      nodes.forEach(n => {
+        const g = document.createElementNS(svgNS, "g");
+        
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", n.x);
+        circle.setAttribute("cy", n.y);
+        circle.setAttribute("r", "5");
+        circle.setAttribute("class", `node-hospital ${n.status === 'CRITICAL' ? 'critical' : ''}`);
+        
+        const title = document.createElementNS(svgNS, "title");
+        title.textContent = `${n.name}\nStatus: ${n.status}\nICU: ${n.icu} Beds`;
+        circle.appendChild(title);
+
+        const text = document.createElementNS(svgNS, "text");
+        text.setAttribute("x", n.x + 10);
+        text.setAttribute("y", n.y + 4);
+        text.setAttribute("class", "node-label");
+        text.textContent = n.name;
+
+        g.appendChild(circle);
+        g.appendChild(text);
+        svg.appendChild(g);
+      });
+
+      // Central Hub
+      const hub = document.createElementNS(svgNS, "rect");
+      hub.setAttribute("x", mainX - 10);
+      hub.setAttribute("y", mainY - 10);
+      hub.setAttribute("width", "20");
+      hub.setAttribute("height", "20");
+      hub.setAttribute("rx", "4");
+      hub.setAttribute("fill", "var(--accent)");
+      hub.style.filter = "drop-shadow(0 0 10px var(--accent))";
+      svg.appendChild(hub);
+
+      const hubText = document.createElementNS(svgNS, "text");
+      hubText.setAttribute("x", mainX);
+      hubText.setAttribute("y", mainY + 28);
+      hubText.setAttribute("text-anchor", "middle");
+      hubText.setAttribute("class", "node-label");
+      hubText.setAttribute("style", "fill:var(--text); font-weight:700; font-size:10px;");
+      hubText.textContent = "CITY GENERAL (CENTRAL HUB)";
+      svg.appendChild(hubText);
+
+      el.appendChild(svg);
+    }
+
+    // ─── RENDER ALERTS ───
+    function renderAlerts(containerId, limit, customAlerts) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const list = customAlerts || alerts;
+      const displayList = limit ? list.slice(0, limit) : list;
+      el.innerHTML = displayList.map(a => `
+    <div class="alert-item alert-${a.level}">
+      <span class="alert-icon">${a.icon}</span>
+      <div>
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+      </div>
+      <div class="alert-time">${a.time}</div>
+    </div>`).join('');
+    }
+
+    // ─── RENDER EXTERNAL FEEDS ───
+    function renderExternal() {
+      const el = document.getElementById('external-feeds');
+      if (!el) return;
+      el.innerHTML = feeds.map(f => `
+    <div class="feed-item">
+      <div class="feed-icon" style="background:${f.bg};font-size:16px;">${f.icon}</div>
+      <div>
+        <div class="feed-name">${f.name}</div>
+        <div class="feed-value">${f.value}</div>
+      </div>
+      <div class="feed-status" style="color:${f.statusColor};">${f.status}</div>
+    </div>`).join('');
+
+      const hn = document.getElementById('hospital-network');
+      if (hn) hn.innerHTML = hospitals.map(h => {
+        const ok = h.status === 'ACCEPTING';
+        return `<div class="feed-item" style="position:relative; overflow:hidden;">
+      <div style="position:absolute; top:0; right:0; background:rgba(245, 158, 11, 0.15); color:#f59e0b; padding:2px 8px; font-size:10px; font-weight:bold; border-bottom-left-radius:6px; border-left:1px solid rgba(245, 158, 11, 0.2); border-bottom:1px solid rgba(245, 158, 11, 0.2);">
+        ★ ${h.rating}
+      </div>
+      <div style="flex:1; padding-top:2px;">
+        <div class="feed-name">${h.name} <span style="color:var(--muted);font-size:11px;">(${h.dist})</span></div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">ICU: <span style="color:${h.icu > 0 ? 'var(--ok)' : 'var(--critical)'};">${h.icu} free</span> &nbsp;|&nbsp; Gen: ${h.gen} free</div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:${ok ? 'var(--ok)' : 'var(--critical)'}; align-self:flex-start; margin-top:20px;">${h.status}</div>
+    </div>`;
+      }).join('');
+
+      const amb = document.getElementById('ambulance-alerts');
+      if (amb) amb.innerHTML = `
+    <div class="alert-item alert-critical" style="margin-bottom:8px;">
+      <span class="alert-icon">🚑</span>
+      <div><div class="alert-title">AMB-04 — Cardiac Arrest (Critical)</div><div class="alert-desc">ETA: 8 minutes. Pre-allocated: ICU-09. Cath lab notified.</div></div>
+      <div class="alert-time">EN ROUTE</div>
+    </div>`;
+    }
+
+    // ─── RENDER FORECAST EXTRAS ───
+    function renderForecast() {
+      const rf = document.getElementById('risk-factors');
+      if (rf) rf.innerHTML = [
+        { label: 'Monsoon rainfall', val: 82, color: 'var(--accent)' },
+        { label: 'Flu season intensity', val: 67, color: 'var(--warn)' },
+        { label: 'Weekend traffic risk', val: 45, color: 'var(--muted)' },
+      ].map(r => `<div style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;">
+      <span style="color:var(--muted);">${r.label}</span>
+      <span style="color:${r.color};">${r.val}%</span>
+    </div>
+    <div class="ward-bar"><div class="ward-fill" style="width:${r.val}%;background:${r.color};"></div></div>
+  </div>`).join('');
+    }
+
+    // ─── REWARD LOG ───
+    function renderRL() {
+      const el = document.getElementById('reward-log');
+      if (!el) return;
+      el.innerHTML = [
+        '▲ +25 &nbsp;<span style="color:var(--text);">P-2841 allocated efficiently</span>',
+        '▲ +20 &nbsp;<span style="color:var(--text);">Critical priority correct</span>',
+        '▼ −5 &nbsp;&nbsp;<span style="color:var(--text);">Minor delay in triaging</span>',
+      ].map((r, i) => {
+        const pos = r.startsWith('▲');
+        return `<div class="${pos ? 'reward-pos' : 'reward-neg'}">${r}</div>`;
+      }).join('');
+    }
+
+    // ─── DIGITAL TWIN ───
+    function renderTwin() {
+      const el = document.getElementById('twin-grid');
+      if (!el) return;
+      const rooms = Array.from({ length: 30 }, (_, i) => {
+        const occupied = Math.random() > 0.28;
+        const critical = occupied && Math.random() > 0.65;
+        return { n: `ICU-${String(i + 1).padStart(2, '0')}`, occupied, critical };
+      });
+      el.innerHTML = rooms.map(r => `
+    <div class="twin-room ${r.critical ? 'sim-critical' : r.occupied ? 'sim-active' : ''}">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:2px;">${r.n}</div>
+      <div style="font-size:11px;color:${r.critical ? 'var(--critical)' : r.occupied ? 'var(--accent)' : 'var(--ok)'};">${r.critical ? 'CRIT' : r.occupied ? 'OCC' : 'FREE'}</div>
+    </div>`).join('');
+    }
+
+    let simInterval = null;
+    function runSim(mode) {
+      clearInterval(simInterval);
+      ecosystem.simMode = mode;
+      const log = document.getElementById('sim-log');
+      const badge = document.getElementById('sim-status-badge');
+      badge.textContent = 'RUNNING';
+      badge.style.background = 'rgba(0,232,151,0.1)'; badge.style.color = 'var(--ok)'; badge.style.borderColor = 'rgba(0,232,151,0.2)';
+      const msgs = {
+        normal: ['Simulating normal patient inflow...', 'Avg occupancy: 72%. All systems nominal.'],
+        peak: ['Peak load activated...', 'ICU reaching 88%. Triggering load balance.'],
+        disaster: ['MASS CASUALTY EVENT SIMULATED', 'All protocol OMEGA engaged. Staff recalled.'],
+        outbreak: ['Outbreak scenario: ILI cluster Z4', 'Isolation protocols enforced. Projecting surges.'],
+      };
+      
+      if (mode === 'disaster') {
+        ecosystem.isCrisis = true;
+        document.body.classList.add('crisis-mode');
+        ecosystem.logDecision('alert', 'MASS CASUALTY OMEGA', 'Simulation: Multi-vehicle accident. +25 triage expected.', 100);
+      }
+
+      let i = 0;
+      log.innerHTML = '';
+      simInterval = setInterval(() => {
+        if (i < msgs[mode].length) { 
+          log.innerHTML += `<span style="color:${mode === 'disaster' ? 'var(--critical)' : mode === 'peak' ? 'var(--warn)' : 'var(--ok)'};">› </span>${msgs[mode][i]}<br>`; 
+          i++; 
+        }
+        else { 
+          clearInterval(simInterval); 
+          badge.textContent = 'COMPLETE'; 
+          if (mode === 'disaster') {
+            for(let j=0; j<10; j++) ecosystem.generatePatient('Unknown Trauma');
+          }
+        }
+        ecosystem.render();
+      }, 900);
+    }
+    
+    function renderDischarge() {
+        const el = document.getElementById('discharge-list');
+        const qEl = document.getElementById('cleaning-queue');
+        if (!el) return;
+        
+        // Mock some ready patients
+        const readyPatients = [
+            { id: 'P-8241', name: 'John Doe', readiness: 94, ward: 'GENERAL-A', status: 'READY' },
+            { id: 'P-1102', name: 'Sara Smith', readiness: 88, ward: 'ICU-04', status: 'READY' },
+            { id: 'P-7742', name: 'Mike Ross', readiness: 82, ward: 'SURG-11', status: 'EVAL' }
+        ];
+        
+        el.innerHTML = readyPatients.map(p => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:rgba(255,255,255,0.02); border-radius:8px; margin-bottom:8px; border:1px solid var(--border);">
+                <div>
+                   <div style="font-size:13px; font-weight:700;">${p.name} <span style="color:var(--muted); font-size:10px;">(${p.id})</span></div>
+                   <div style="font-size:10px; color:var(--muted); margin-top:2px;">Location: ${p.ward}</div>
+                </div>
+                <div style="text-align:right;">
+                   <div style="font-family:var(--font-mono); font-size:13px; color:var(--ok); font-weight:700;">${p.readiness}%</div>
+                   <div style="font-size:9px; color:var(--muted);">${p.status}</div>
+                </div>
+                <button class="auth-btn" style="width:auto; padding:4px 12px; font-size:10px; height:auto; margin-left:16px;" onclick="confirmDischarge('${p.id}')">PROCESS</button>
+            </div>
+        `).join('');
+
+        if(qEl) {
+           const cleanings = [
+             { bed: 'B-104', type: 'GENERAL', time: '12m ago', tat: '14:20' },
+             { bed: 'ICU-02', type: 'CRITICAL', time: '4m ago', tat: '18:45' }
+           ];
+           qEl.innerHTML = cleanings.map(c => `
+             <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:rgba(255,170,0,0.05); border:1px solid rgba(255,170,0,0.2); border-radius:8px; margin-bottom:8px;">
+                <div style="font-family:var(--font-mono); font-weight:700;">${c.bed} <span style="font-size:9px; font-weight:400; color:var(--muted);">${c.type}</span></div>
+                <div style="font-size:11px; color:var(--warn);"><span class="pulse-dot" style="display:inline-block; margin-right:6px; background:var(--warn);"></span>${c.time}</div>
+             </div>
+           `).join('');
+        }
+    }
+
+    function confirmDischarge(id) {
+       alert(`DISCHARGE PROTOCOL: ${id}\nBed state transitioning to CLEANING.\nHousekeeping alerted. TAT tracking active.`);
+       // Simulation of state transition
+       ecosystem.logDecision('alert', `CLEANING REQ: ${id}`, 'Automatic trigger on patient discharge. TAT timer started.', 100);
+       renderDischarge();
+    }
+
+    function resetSim() {
+      clearInterval(simInterval);
+      document.getElementById('sim-log').innerHTML = '<span style="color:var(--muted);">Simulation reset. Ready.</span>';
+      const badge = document.getElementById('sim-status-badge');
+      badge.textContent = 'IDLE'; badge.style.background = 'rgba(167,139,250,0.1)'; badge.style.color = 'var(--purple)'; badge.style.borderColor = 'rgba(167,139,250,0.2)';
+    }
+
+    function renderExternal() {
+      const feedEl = document.getElementById('external-feeds');
+      const networkEl = document.getElementById('hospital-network');
+      if (feedEl) {
+        feedEl.innerHTML = feeds.map(f => `
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px; padding:10px; background:${f.bg}; border-radius:8px;">
+            <div style="font-size:18px;">${f.icon}</div>
+            <div style="flex:1;">
+               <div style="font-size:11px; font-weight:700;">${f.name}</div>
+               <div style="font-size:10px; color:var(--text);">${f.value}</div>
+            </div>
+            <div style="color:${f.statusColor}; font-size:9px; font-family:var(--font-mono);">${f.status}</div>
+          </div>
+        `).join('');
+      }
+      if (networkEl) {
+        networkEl.innerHTML = hospitals.map(h => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-size:12px; font-weight:700;">${h.name}</div>
+              <div style="font-size:10px; color:var(--muted);">${h.dist} • ICU: ${h.icu}</div>
+            </div>
+            <div style="font-size:9px; color:${h.status === 'ACCEPTING' ? 'var(--ok)' : 'var(--critical)'}; font-family:var(--font-mono);">${h.status}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderForecast() {
+      // Logic for forecast updates
+      console.log('Forecast rendering active.');
+    }
+
+    function renderRL() {
+      const epsEl = document.getElementById('rl-eps');
+      const rewardEl = document.getElementById('rl-reward');
+      if (epsEl) epsEl.textContent = ecosystem.rlEpisodes.toLocaleString();
+      if (rewardEl) rewardEl.textContent = '+' + ecosystem.rlReward;
+    }
+
+    function renderTwin() {
+      const grid = document.getElementById('twin-grid');
+      if (!grid) return;
+
+      const rooms = [
+        { id: 'ICU-101', x: 20, y: 20, w: 60, h: 60 },
+        { id: 'ICU-102', x: 90, y: 20, w: 60, h: 60 },
+        { id: 'ICU-103', x: 160, y: 20, w: 60, h: 60 },
+        { id: 'ICU-104', x: 230, y: 20, w: 60, h: 60 },
+        { id: 'ICU-105', x: 300, y: 20, w: 60, h: 60 },
+        { id: 'ICU-106', x: 20, y: 200, w: 60, h: 60 },
+        { id: 'ICU-107', x: 90, y: 200, w: 60, h: 60 },
+        { id: 'ICU-108', x: 160, y: 200, w: 60, h: 60 },
+        { id: 'ICU-109', x: 230, y: 200, w: 60, h: 60 },
+        { id: 'ICU-110', x: 300, y: 200, w: 60, h: 60 },
+      ];
+
+      // Use SVG for spatial blueprint
+      let svgContent = `
+        <svg viewBox="0 0 400 280" class="floor-plan-svg">
+          <!-- Walls and Corridors -->
+          <path d="M 10 10 L 390 10 L 390 270 L 10 270 Z" class="fp-wall" />
+          <path d="M 10 140 L 390 140" class="fp-wall" style="stroke-dasharray: 4;" /> <!-- Central Corridor -->
+          
+          <!-- Nurse Station -->
+          <rect x="175" y="115" width="50" height="50" rx="25" fill="rgba(0,200,255,0.05)" stroke="var(--accent)" stroke-width="0.5" />
+          <text x="200" y="145" text-anchor="middle" style="font-size:6px; fill:var(--accent); font-family:var(--font-mono);">NURSE</text>
+
+          <!-- Scanning Beam -->
+          <line x1="10" y1="0" x2="390" y2="0" class="scanning-line" />
+
+          ${rooms.map((r, i) => {
+            const isCritical = i < (ecosystem.isCrisis ? 4 : 2);
+            const isActive = Math.random() > 0.2;
+            const statusClass = isCritical ? 'fp-critical' : isActive ? 'fp-active' : '';
+            const statusColor = isCritical ? 'var(--critical)' : isActive ? 'var(--accent)' : 'var(--muted)';
+            
+            return `
+              <g class="${statusClass}">
+                <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" class="fp-room" />
+                <text x="${r.x + 3}" y="${r.y + 10}" class="fp-room-label">${r.id}</text>
+                
+                ${isActive ? `
+                  <circle cx="${r.x + r.w/2}" cy="${r.y + r.h/2}" r="1.5" fill="${statusColor}" class="fp-status-dot" />
+                  <circle cx="${r.x + r.w/2}" cy="${r.y + r.h/2}" r="1.5" stroke="${statusColor}" fill="none" stroke-width="0.5" class="fp-pulse" />
+                ` : ''}
+              </g>
+            `;
+          }).join('')}
+        </svg>
+      `;
+
+      grid.innerHTML = svgContent;
+    }
+
+    function renderAlertCenter() {
+      const el = document.getElementById('alerts-center-list');
+      if (!el) return;
+      
+      el.innerHTML = alerts.map((a, i) => `
+        <div class="alert-item alert-${a.level}" style="display:block; padding:16px; margin-bottom:12px; border-left:4px solid var(--${a.level === 'critical' ? 'critical' : a.level === 'warn' ? 'warn' : 'accent'});">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+               <span style="font-size:18px;">${a.icon}</span>
+               <span style="font-family:var(--font-mono); font-size:10px; font-weight:700; color:var(--${a.level === 'critical' ? 'critical' : a.level === 'warn' ? 'warn' : 'accent'}); text-transform:uppercase;">${a.level}</span>
+               <span style="font-family:var(--font-mono); font-size:10px; color:var(--muted);">| ${a.location}</span>
+            </div>
+            <span style="font-family:var(--font-mono); font-size:10px; color:var(--muted);">${a.time}</span>
+          </div>
+          <div style="font-family:var(--font-head); font-size:15px; font-weight:700; margin-bottom:6px;">${a.title}</div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.5;">${a.desc}</div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+             <button class="auth-btn" style="width:auto; padding:4px 12px; font-size:10px; height:auto;" onclick="alert('Acknowledged.')">ACKNOWLEDGE</button>
+             <button class="auth-btn" style="width:auto; padding:4px 12px; font-size:10px; height:auto; background:var(--bg3); border:1px solid var(--border);" onclick="showAlertDetails(${i})">VIEW DETAILS</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Update counters
+      const critCount = alerts.filter(a => a.level === 'critical').length;
+      const warnCount = alerts.filter(a => a.level === 'warn').length;
+      if(document.getElementById('alert-count-critical')) document.getElementById('alert-count-critical').textContent = critCount;
+      if(document.getElementById('alert-count-warn')) document.getElementById('alert-count-warn').textContent = warnCount;
+    }
+
+    function showAlertDetails(index) {
+      const a = alerts[index];
+      if (!a) return;
+      
+      document.getElementById('insp-alert-level').textContent = a.level.toUpperCase();
+      document.getElementById('insp-alert-level').style.background = `var(--${a.level === 'critical' ? 'critical' : 'warn'})`;
+      document.getElementById('insp-alert-title').textContent = a.title;
+      document.getElementById('insp-alert-loc').textContent = `Location: ${a.location}`;
+      document.getElementById('insp-alert-desc').textContent = a.desc;
+      
+      document.getElementById('alert-inspector-overlay').style.display = 'flex';
+    }
+
+    function closeAlertInspector() {
+      document.getElementById('alert-inspector-overlay').style.display = 'none';
+    }
+
+    // ─── CHARTS ───
+    Chart.defaults.color = '#6b8fa8';
+    Chart.defaults.font.family = 'DM Mono, monospace';
+    Chart.defaults.font.size = 10;
+
+    function makeChart(id, type, labels, datasets, opts = {}) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      new Chart(canvas, {
+        type, data: { labels, datasets }, options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: !!opts.legend, position: 'bottom', labels: { boxWidth: 10, padding: 12 } } },
+          scales: type !== 'doughnut' ? {
+            x: { grid: { color: 'rgba(100,180,255,0.05)' }, ticks: { maxTicksLimit: 8 } },
+            y: { grid: { color: 'rgba(100,180,255,0.06)' }, ticks: { maxTicksLimit: 5 }, beginAtZero: true, ...opts.y }
+          } : {},
+          ...opts.extra
+        }
+      });
+    }
+
+    const hours = ['00', '02', '04', '06', '08', '10', '12', '14', '16', '18', '20', '22'];
+    const inflow = [8, 5, 4, 7, 18, 24, 22, 26, 28, 42, 38, 30];
+    const forecast = [null, null, null, null, null, null, null, null, null, 44, 40, 32];
+
+    makeChart('chart-forecast', 'line', hours, [
+      { label: 'Actual', data: inflow.slice(0, 9), borderColor: 'var(--accent)', backgroundColor: 'rgba(0,200,255,0.05)', tension: 0.4, fill: true, pointRadius: 2 },
+      { label: 'Forecast', data: [...Array(8).fill(null), ...inflow.slice(8, 9), ...forecast.slice(9)], borderColor: 'var(--warn)', borderDash: [4, 4], tension: 0.4, pointRadius: 2 },
+    ], { legend: true });
+
+    makeChart('chart-48h', 'line', ['08', '10', '12', '14', '16', '18', '20', '22', '00', '02', '04', '06', '08', '10', '12', '14'], [
+      { label: 'Actual', data: [24, 28, 26, 30, 34, 42, 38, 28, 18, 12, 10, 14, 22, 28, null, null], borderColor: 'var(--accent)', backgroundColor: 'rgba(0,200,255,0.05)', tension: 0.4, fill: true, pointRadius: 2 },
+      { label: 'Forecast', data: [...Array(13).fill(null), 28, 32, 38], borderColor: 'var(--warn)', borderDash: [4, 4], tension: 0.4, pointRadius: 2 },
+    ], { legend: true });
+
+    makeChart('chart-demand', 'bar', ['08', '10', '12', '14', '16', '18', '20'], [
+      { label: 'Demand', data: [280, 290, 286, 292, 298, 316, 310], backgroundColor: 'rgba(0,200,255,0.2)', borderColor: 'var(--accent)', borderWidth: 1 },
+      { label: 'Capacity', data: [320, 320, 320, 320, 320, 320, 320], type: 'line', borderColor: 'rgba(255,64,96,0.6)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1 },
+    ], { legend: true });
+
+    makeChart('chart-rl', 'line', Array.from({ length: 20 }, (_, i) => String((i + 1) * 620)), [
+      { data: [120, 180, 240, 320, 390, 420, 480, 520, 560, 600, 630, 660, 690, 710, 730, 760, 790, 810, 835, 847], borderColor: 'var(--ok)', backgroundColor: 'rgba(0,232,151,0.08)', tension: 0.4, fill: true, pointRadius: 0 },
+    ], {});
+
+    // ─── INIT ───
+    ecosystem.render();
+    renderExternal();
+    renderForecast();
+    renderRL();
+    renderTwin();
+    renderAlertCenter();
+    renderNetwork();
+  </script>
+</body>
+
+</html>
